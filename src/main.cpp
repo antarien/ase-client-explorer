@@ -14,6 +14,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-12
+ * @modified    2026-12-03
+ * @version     00.00.11.00011 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,11 +47,11 @@ namespace {
 
 /// Append the fixed tail "ase/explorer/explorer.log" to a config root.
 ///
-/// DIESELBE BILDUNG WIE DER EINSTELLUNGSSPEICHER, absichtlich: explorer_settings.cpp legt
-/// seine Datei unter demselben Kopf ab, und zwei verschiedene Orte fuer die Dateien EINES
-/// Werkzeugs waeren eine Fundstelle mehr fuer jeden, der danach sucht. Ein relativer Pfad
-/// ist hier nicht brauchbar — init_server_standalone loest ihn gegen die PROJEKTWURZEL auf,
-/// und die installierte Fassung dieses Clients laeuft ausserhalb jedes Projektbaums.
+/// THE SAME FORM AS THE SETTINGS STORE, on purpose: explorer_settings.cpp puts its file
+/// under the same head, and two different places for the files of ONE tool would be one
+/// more place for everyone who looks for them. A relative path is no use here -
+/// init_server_standalone resolves it against the PROJECT ROOT, and the installed build of
+/// this client runs outside every project tree.
 std::string log_path_under(const std::string& config_root) {
     std::string out = ase::fileio::path_join(config_root, "ase");
     out = ase::fileio::path_join(out, "explorer");
@@ -79,18 +84,18 @@ std::string resolve_initial_path(const ase::containers::Vector<std::string>& pat
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    // ── Der Fehlerkanal steht VOR allem anderen ───────────────────────
-    // Jede Zeile, die dieser Client meldet, braucht einen angelegten Logger; vorher
-    // verschluckt das Null-Logger-Tor sie still. Der Start gehoert damit an die erste
-    // Anweisung von main und nicht in on_startup, denn der Rumpf hier laeuft davor.
+    // THE ERROR CHANNEL STANDS BEFORE EVERYTHING ELSE
+    // Every line this client reports needs a logger that exists; before it the
+    // null-logger gate swallows the line silently. The start therefore belongs to the
+    // first statement of main and not into on_startup, because this body runs before it.
     //
-    // "EXP" ist die Marke im [ASE] [<label>]-Kopf, dieselbe Stelle, an der die Tiers ihr
-    // WORLD oder ENGINE tragen. Die Datei kommt dazu, nicht statt der Konsole: wer das
-    // Werkzeug aus einem Terminal startet, sieht die Zeile sofort, und wer es ueber seine
-    // .desktop startet, findet sie hinterher.
+    // "EXP" is the mark in the [ASE] [<label>] head, the same place where the tiers carry
+    // WORLD or ENGINE. The file comes in addition to the console, not instead of it: who
+    // starts the tool from a terminal sees the line at once, and who starts it through its
+    // .desktop entry finds it afterwards.
     ase::log::init_server_standalone("ase-explorer", "EXP", resolve_log_path());
 
-    // ── Make the xdg-desktop-portal-gtk backend eligible on Hyprland ──
+    // MAKE THE XDG-DESKTOP-PORTAL-GTK BACKEND ELIGIBLE ON HYPRLAND
     // The gtk portal's .portal file declares `UseIn=gnome`, so on a pure
     // Hyprland session it is filtered out and GtkFileDialog has NO
     // FileChooser portal provider. It then falls back to GTK4's internal

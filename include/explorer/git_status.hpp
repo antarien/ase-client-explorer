@@ -30,6 +30,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-05-06
+ * @modified    2026-12-03
+ * @version     00.00.04.00004 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,11 +53,11 @@
 namespace ase::explorer::git {
 
 /**
- * Per-file status. Mirrors the libgit2 adapter's StatusFlags subset
- * the explorer actually needs to render, collapsed into a single
- * primary state. Files that carry multiple bits (e.g. modified-and-
- * staged) are normalised here once in the worker so the bind callback
- * does not have to.
+ * Per-file status: the subset of the libgit2 adapter's StatusFlags the
+ * explorer needs to render, collapsed into a single primary state that
+ * the worker computes from the flags it reads. Files that carry multiple
+ * bits (e.g. modified-and-staged) are normalised here once in the worker
+ * so the bind callback does not have to.
  */
 enum class FileState : uint8_t {
     Clean        = 0,
@@ -119,7 +124,7 @@ public:
     /** Drop everything. on_updated does NOT fire (set_root() does). */
     void clear();
 
-    // ── Hot-path reads (lock-free O(1)) ─────────────────────────────
+    // HOT-PATH READS (LOCK-FREE O(1))
 
     /** Lookup a file's state. Defaults to Clean when not found. */
     FileState file_state(const std::string& abs_path) const;
@@ -145,7 +150,7 @@ public:
     /** Every absolute submodule path the cache currently knows. */
     std::vector<std::string> known_submodules() const;
 
-    // ── Scanner-side writes (called from worker threads) ────────────
+    // SCANNER-SIDE WRITES (CALLED FROM WORKER THREADS)
 
     /**
      * Replace the per-(sub)repo state in one atomic batch. Called by
@@ -162,7 +167,7 @@ public:
         std::vector<std::pair<std::string, FileStatus>> file_entries,
         std::vector<std::pair<std::string, DirRollup>>  dir_entries);
 
-    // ── UI-side notification ───────────────────────────────────────
+    // UI-SIDE NOTIFICATION
 
     /**
      * Fired on the GTK main thread (via Glib::signal_idle) every time
@@ -179,11 +184,11 @@ private:
     sigc::signal<void()> m_on_updated;
 };
 
-// ── Pango-markup helpers shared by every consumer that displays a
-//    file or directory together with its VCS state (tree rows,
-//    breadcrumb segments, future tooltips). The exact glyphs +
-//    panel colours are defined in git_status.cpp so SSOT updates
-//    propagate to every consumer at once.
+// PANGO-MARKUP HELPERS
+// Shared by every consumer that displays a file or directory together
+// with its VCS state (tree rows, breadcrumb segments, future tooltips).
+// The exact glyphs + panel colours are defined in git_status.cpp so SSOT
+// updates propagate to every consumer at once.
 
 /** 1-letter Pango span for the file's primary state, "" when Clean/Ignored. */
 std::string vcs_file_badge_markup(FileState s);

@@ -9,6 +9,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui/widget
+ * @usecase     usecase:101133 - open a file with
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

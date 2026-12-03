@@ -6,38 +6,38 @@
  *              All extensions are normalized to lowercase, no leading dot,
  *              before storage and lookup so callers can pass either form.
  *
- *              PFAD- UND DATEIZUGRIFF LAUFEN UEBER ase-fileio (L0), Stelle
- *              fuer Stelle:
+ *              PATH AND FILE ACCESS GO THROUGH ase-fileio (L0), place by
+ *              place:
  *
- *                Pfadverkettung     → fileio::path_join
- *                Existenzpruefung   → fileio::path_exists
- *                Elternverzeichnis  → fileio::parent_of
- *                Verzeichnisbau     → fileio::create_directories
- *                Lesen              → fileio::read_text
- *                Schreiben          → fileio::write_text
+ *                path joining       → fileio::path_join
+ *                existence check    → fileio::path_exists
+ *                parent directory   → fileio::parent_of
+ *                directory creation → fileio::create_directories
+ *                reading            → fileio::read_text
+ *                writing            → fileio::write_text
  *
- *              DIE EXISTENZFRAGE IST DIE WEITERE, nicht die engere:
- *              path_exists ist fuer JEDEN Eintrag wahr, auch fuer ein
- *              Verzeichnis — genau das tat die abgeloeste Fassung auch. Die
- *              engere Frage heisst file_exists und wuerde das Verhalten hier
- *              stillschweigend aendern.
+ *              THE EXISTENCE QUESTION IS THE WIDER ONE, not the narrower:
+ *              path_exists is true for EVERY entry, a directory as well. The
+ *              narrower question is file_exists and would change the
+ *              behaviour here silently.
  *
- *              DIE FRUEHERE LUECKE IST GESCHLOSSEN, und zwar in der
- *              Reihenfolge, die hier stand: zuerst die Log-Kante fuer
- *              diesen Client, dann die Zeilen. Der Client bindet ase::log
- *              seit dem Vorgang um den libcgraph-Soname-Sprung, bei dem
- *              ein Doppelklick monatelang nichts tat und nichts es melden
- *              konnte.
+ *              THIS CLIENT REPORTS THROUGH ase::log: a failed save of the
+ *              mappings leaves a line in its log, so a double click that
+ *              opens nothing can be traced to its cause.
  *
- *              DER SCHREIBFEHLSCHLAG MELDET, DER LESEFEHLSCHLAG NICHT:
- *              ein leerer Speicher ist der gueltige Anfangszustand und
- *              vom unlesbaren Bestand nicht zu unterscheiden, weil
- *              read_text beide als leere Zeichenkette zurueckgibt. Ein
- *              fehlgeschlagener Schrieb dagegen verwirft eine Einstellung,
- *              die der Benutzer im Fenster gesetzt und gesehen hat.
+ *              A FAILED WRITE REPORTS, A FAILED READ DOES NOT: an empty
+ *              store is the valid initial state and cannot be told apart
+ *              from an unreadable one, because read_text returns an empty
+ *              string for both. A failed write instead discards a mapping
+ *              the user set and saw in the window.
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    persistence
+ * @usecase     usecase:101130 - map an extension
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.05.00005 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

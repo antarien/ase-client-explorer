@@ -14,30 +14,28 @@
  *              The job queue is a growable vector with a head index,
  *              guarded by a mutex; the workers idle on a
  *              condition_variable when empty and wake on every
- *              schedule_*() call. Coalescing of duplicate paths is
- *              handled inside enqueue_locked so a storm of
- *              file-watcher events doesn't queue 1000 dupes.
+ *              schedule_*() call. enqueue_locked enters a path only
+ *              when the queue does not hold it yet, so a storm of
+ *              file-watcher events queues each repository once.
  *
- *              WARUM KEIN RINGPUFFER, obwohl die Regel zu
- *              ase::containers::RingBuffer schickt: dessen Kapazitaet
- *              steht zur Uebersetzungszeit fest (`template<typename T, size_t
- *              Capacity>` in ring_buffer.hpp)
- *              und push() gibt bei Vollstand false zurueck. Hier ist die
- *              Schlange unbegrenzt: bei Vollstand fiele ein Scan-Auftrag
- *              weg und das Abzeichen im Baum bliebe still veraltet. Ein
- *              Kopfindex auf ase::containers::Vector bleibt im
- *              vorgeschriebenen Modul, verwirft nichts und ist amortisiert
- *              O(1).
- *
- *              DER ZWEITE GRUND, DER HIER STAND, GILT NICHT MEHR: dieser
- *              Client band ase::log nicht und haette ein Verwerfen nicht
- *              melden koennen. Die Kante steht seit dem Vorgang um den
- *              libcgraph-Soname-Sprung. Die Wahl bleibt dieselbe — eine
- *              Schlange, die nichts verwirft, braucht keine Meldung ueber
- *              ein Verwerfen.
+ *              WHY NO RING BUFFER, although the rule points to
+ *              ase::containers::RingBuffer: its capacity is fixed at
+ *              compile time (`template<typename T, size_t Capacity>` in
+ *              ring_buffer.hpp) and push() returns false when it is
+ *              full. This queue is unbounded: at a full ring a scan job
+ *              would fall away and the badge in the tree would stay
+ *              stale without a word. A head index on
+ *              ase::containers::Vector stays in the prescribed module,
+ *              discards nothing and is amortised O(1). A queue that
+ *              discards nothing needs no report of a discard.
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-05-06
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

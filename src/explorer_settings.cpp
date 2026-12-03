@@ -6,39 +6,39 @@
  *              Missing keys fall back to the default member values, so
  *              older settings files keep working when new fields are added.
  *
- *              PFAD- UND DATEIZUGRIFF LAUFEN UEBER ase-fileio (L0). Die
- *              Zuordnung Stelle fuer Stelle, damit der Naechste nicht raten
- *              muss, was hier vor dem 2026-08-22 stand:
+ *              PATH AND FILE ACCESS GO THROUGH ase-fileio (L0), place by
+ *              place:
  *
- *                Pfadverkettung     → fileio::path_join
- *                Existenzpruefung   → fileio::path_exists
- *                Elternverzeichnis  → fileio::parent_of
- *                Verzeichnisbau     → fileio::create_directories
- *                Lesen              → fileio::read_text
- *                Schreiben          → fileio::write_text
- *                Begrenzen          → ase::math::clamp
+ *                path joining       → fileio::path_join
+ *                existence check    → fileio::path_exists
+ *                parent directory   → fileio::parent_of
+ *                directory creation → fileio::create_directories
+ *                reading            → fileio::read_text
+ *                writing            → fileio::write_text
+ *                clamping           → ase::math::clamp
  *
- *              DIE EXISTENZFRAGE IST DIE WEITERE, nicht die engere, und das
- *              ist Absicht: path_exists ist fuer JEDEN Eintrag wahr, auch
- *              fuer ein Verzeichnis. Genau das tat die abgeloeste Fassung
- *              auch. Die engere Frage — liegt hier eine regulaere Datei —
- *              heisst file_exists und wuerde hier das Verhalten aendern.
+ *              THE EXISTENCE QUESTION IS THE WIDER ONE, not the narrower, on
+ *              purpose: path_exists is true for EVERY entry, a directory as
+ *              well. The narrower question - is this a regular file - is
+ *              file_exists and would change the behaviour here.
  *
- *              DIE FRUEHERE LUECKE IST GESCHLOSSEN, in der Reihenfolge, die
- *              hier stand: zuerst die Log-Kante fuer diesen Client, dann die
- *              Zeilen. Ausgeloest hat es der Vorgang um den libcgraph-Soname-
- *              Sprung, bei dem ein Doppelklick monatelang nichts tat und
- *              keine Einheit dieses Clients es melden konnte.
+ *              THIS CLIENT REPORTS THROUGH ase::log: a failed save leaves a
+ *              line in its log, so a setting that did not reach the disk is
+ *              visible to whoever reads the log.
  *
- *              DER SCHREIBFEHLSCHLAG MELDET, DER LESEFEHLSCHLAG NICHT, und
- *              das ist kein Rest der alten Luecke: ein unlesbarer Bestand
- *              endet in den Vorgabewerten und ist von einem nie angelegten
- *              Speicher nicht unterscheidbar, weil read_text beide als leere
- *              Zeichenkette zurueckgibt. Ein fehlgeschlagener Schrieb
- *              dagegen verwirft eine Einstellung, die gesetzt wurde.
+ *              A FAILED WRITE REPORTS, A FAILED READ DOES NOT: an unreadable
+ *              store ends in the default values and cannot be told apart
+ *              from a store never created, because read_text returns an
+ *              empty string for both. A failed write instead discards a
+ *              setting the user made.
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    persistence
+ * @usecase     usecase:101131 - set explorer preferences
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

@@ -12,6 +12,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    persistence
+ * @usecase     usecase:101130 - map an extension
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.04.00004 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,8 +38,8 @@ struct ExtensionCount {
  * Recursively scan root and return a list of unique file extensions sorted
  * by file count descending, then alphabetically. Files without an extension
  * and entries matching exclude::should_exclude are skipped. Hidden dotfiles
- * (whose basename starts with '.') are also skipped to mirror the default
- * tree view behaviour.
+ * (whose basename starts with '.') are also skipped: their name carries no
+ * extension a user would map to an application.
  */
 ase::containers::Vector<ExtensionCount> scan(const std::string& root);
 

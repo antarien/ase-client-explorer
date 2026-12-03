@@ -24,6 +24,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-05-06
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -198,10 +203,10 @@ void StatusCache::publish_repo(
     std::vector<std::pair<std::string, FileStatus>> file_entries,
     std::vector<std::pair<std::string, DirRollup>>  dir_entries)
 {
-    // ── 1. Atomically swap out the previous OwnedEntry. The struct
-    //       carries every key + rollup we contributed last time so
-    //       step 2 can subtract them precisely without disturbing
-    //       parallel writers' contributions.
+    // STEP 1. Atomically swap out the previous OwnedEntry. The struct
+    // carries every key + rollup we contributed last time so step 2
+    // can subtract them precisely without disturbing parallel writers'
+    // contributions.
     OwnedEntry previously;
     m_impl->owned_map.update_fn(repo_root,
         [&previously](OwnedEntry& e) {
@@ -209,27 +214,27 @@ void StatusCache::publish_repo(
             e = {};
         });
 
-    // ── 2a. Remove the previous file entries. file_map keys are
-    //        unique per repo (no submodule paths overlap), so a flat
-    //        erase is safe.
+    // STEP 2A. Remove the previous file entries. file_map keys are
+    // unique per repo (no submodule paths overlap), so a flat erase is
+    // safe.
     for (const auto& p : previously.file_paths) {
         m_impl->file_map.erase(p);
     }
 
-    // ── 2b. Subtract the previous in-repo dir rollups. dir_map keys
-    //        are SHARED with cross-repo bumps from nested submodules,
-    //        so we must subtract — never erase. update_fn is atomic;
-    //        a parallel publish targeting the same key (e.g. a nested
-    //        submodule's cross-repo bump) cannot race.
+    // STEP 2B. Subtract the previous in-repo dir rollups. dir_map keys
+    // are SHARED with cross-repo bumps from nested submodules, so we
+    // must subtract — never erase. update_fn is atomic; a parallel
+    // publish targeting the same key (e.g. a nested submodule's
+    // cross-repo bump) cannot race.
     for (const auto& [key, old_r] : previously.dir_rollups) {
         m_impl->dir_map.update_fn(key,
             [&old_r](DirRollup& r) { rollup_sub(r, old_r); });
     }
 
-    // ── 2c. Subtract the previous SUMMARY rollup from every cross-
-    //        repo ancestor (parent dirs outside this submodule, up
-    //        to project root). Skipped on first publish or when this
-    //        repo is the project root.
+    // STEP 2C. Subtract the previous SUMMARY rollup from every cross-
+    // repo ancestor (parent dirs outside this submodule, up to project
+    // root). Skipped on first publish or when this repo is the project
+    // root.
     SubmoduleSummary prev_summary;
     const bool had_prev = m_impl->summary_map.find(repo_root, prev_summary);
     if (had_prev && prev_summary.rollup.any() && !m_impl->project_root.empty()) {
@@ -241,7 +246,7 @@ void StatusCache::publish_repo(
             });
     }
 
-    // ── 3a. Add the new file entries.
+    // STEP 3A. Add the new file entries.
     OwnedEntry next;
     next.file_paths.reserve(file_entries.size());
     next.dir_rollups.reserve(dir_entries.size());
@@ -250,10 +255,10 @@ void StatusCache::publish_repo(
         next.file_paths.push_back(kv.first);
     }
 
-    // ── 3b. Add the new in-repo dir rollups additively. upsert
-    //        handles the "key not present yet" case with a default-
-    //        constructed DirRollup, then the lambda runs once to
-    //        layer our contribution on top.
+    // STEP 3B. Add the new in-repo dir rollups additively. upsert
+    // handles the "key not present yet" case with a default-constructed
+    // DirRollup, then the lambda runs once to layer our contribution on
+    // top.
     for (auto& kv : dir_entries) {
         const DirRollup add = kv.second;
         m_impl->dir_map.upsert(kv.first,
@@ -263,7 +268,7 @@ void StatusCache::publish_repo(
     }
     m_impl->owned_map.insert_or_assign(repo_root, std::move(next));
 
-    // ── 4. Add the new summary rollup to every cross-repo ancestor.
+    // STEP 4. Add the new summary rollup to every cross-repo ancestor.
     if (summary.rollup.any() && !m_impl->project_root.empty()) {
         const DirRollup add = summary.rollup;
         walk_ancestors_up_to(repo_root, m_impl->project_root,
@@ -274,19 +279,19 @@ void StatusCache::publish_repo(
             });
     }
 
-    // ── 5. Replace the per-repo summary ───────────────────────────
+    // STEP 5. Replace the per-repo summary.
     m_impl->summary_map.insert_or_assign(repo_root, summary);
 
-    // ── 6. Fire on_updated on the GTK main thread ─────────────────
+    // STEP 6. Fire on_updated on the GTK main thread.
     auto* sig = &m_on_updated;
     Glib::signal_idle().connect_once([sig]() { sig->emit(); });
 }
 
-// ── SSOT colours for VCS file states. Match ase::colors::PANEL_*
-//    tokens (sha-web-styles/src/colors.ts → generated/colors.hpp).
-//    Single 1-letter glyph per state + same TEXT_FONT + 9pt size as
-//    the submodule [L3 feat] badge so both row markers carry equal
-//    visual weight.
+// SSOT COLOURS FOR VCS FILE STATES
+// Match the ase::colors::PANEL_* tokens (sha-web-styles/src/colors.ts →
+// generated/colors.hpp). Single 1-letter glyph per state + same
+// TEXT_FONT + 9pt size as the submodule [L3 feat] badge so both row
+// markers carry equal visual weight.
 
 // Badge appearance per FileState, indexed by the enum value. Clean and Ignored carry an
 // empty glyph because they render nothing at all - the empty slot IS the statement, so

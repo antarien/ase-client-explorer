@@ -35,6 +35,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    persistence
+ * @usecase     usecase:101130 - map an extension
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.04.00004 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,8 +68,8 @@ namespace {
 constexpr uint32_t INITIAL_DIR_CAPACITY = 128u;
 
 /// Lowercase extension of a bare entry name, empty when there is none.
-/// Hidden entries (leading dot) return empty and are therefore never counted, which
-/// mirrors the default tree view.
+/// Hidden entries (leading dot) return empty and are therefore never counted: a
+/// dotfile name carries no extension a user would map to an application.
 std::string lowercase_extension(const std::string& name) {
     if (name.empty() || name[0] == '.') return {};   // hidden files & dotfiles
     const auto dot = name.rfind('.');

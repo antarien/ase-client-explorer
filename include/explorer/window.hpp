@@ -6,10 +6,11 @@
  * @description Owns one instance of each UI feature (TreeView, SearchBar,
  *              Breadcrumb, ContextMenu, KeyboardShortcuts, FileWatcher)
  *              plus the top-level ApplicationWindow. build_ui() wires
- *              everything together (including the drag-source controller
- *              inline on the list view, matching the single-file explorer
- *              layout); load_root() switches the current directory;
- *              refresh() reloads without moving.
+ *              everything together; build_header() lays out the header bar
+ *              (window_header.cpp) and install_drag_source() hands the
+ *              selection to other programs (window_actions.cpp);
+ *              load_root() switches the current directory; refresh()
+ *              reloads without moving.
  *
  *              This class is the ONLY place that knows about all the feature
  *              slices - each feature file is independent and delegates back
@@ -17,6 +18,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.10.00010 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +69,12 @@ public:
     void present();
 
 private:
+    /** Header bar: title label, search entry slot and the glyph buttons. */
+    void build_header();
+
+    /** Drag source on the list view: every selected row leaves as a file. */
+    void install_drag_source();
+
     // Handlers invoked by the feature slices via their stored slots.
     void handle_activate_selection();
     void handle_file_activated(const std::string& path);

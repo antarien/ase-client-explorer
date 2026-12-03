@@ -20,6 +20,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    persistence
+ * @usecase     usecase:101130 - map an extension
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.04.00004 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

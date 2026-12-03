@@ -11,6 +11,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,10 +76,10 @@ ase::containers::HashMap<std::string, SubmoduleInfo> parse_root_version(
     if (!ase::utils::fs::exists(version_path.str())) return result;
 
     // Phase 1: slurp root /VERSION into a prefix-keyed section map. The
-    // root file contains every submodule's authoritative metadata — the
-    // per-submodule VERSION files are only 1:1 mirrors distributed by
-    // `ase version sync` and must NOT be consulted here (they may be stale
-    // or, for a fresh submodule, not yet distributed).
+    // root file contains every submodule's authoritative metadata and is
+    // the only VERSION file read here. The per-submodule VERSION files are
+    // written from it by `ase version sync` and are never consulted (they
+    // may lag behind or, for a fresh submodule, not exist yet).
     ase::containers::HashMap<std::string, SubmoduleInfo> by_prefix;
     auto lines = ase::fileio::read_lines(version_path.str());
     for (const auto& raw : lines) {

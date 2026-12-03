@@ -24,9 +24,10 @@
  *
  * @module      ase-client-explorer
  * @layer       5 (Client)
+ * @usecase     usecase:101129 - choose a folder
  * @created     2026-04-12
- * @modified    2026-08-22
- * @version     00.00.38.00038 [core]
+ * @modified    2026-12-03
+ * @version     00.00.38.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

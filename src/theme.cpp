@@ -2,7 +2,8 @@
  * @file        theme.cpp
  * @brief       Implementation for theme.hpp
  * @description Pure string concatenation against the ase::colors AND
- *              ase::theme constants. Mirrors the dashboard SSOT — see
+ *              ase::theme constants, read from the generated SSOT headers.
+ *              The dashboard uses the same tokens - see
  *              sha-web-styles/src/dash/tokens.css for the alias chain:
  *
  *                --dash-surface-0       = SURFACE_0          (pure black)
@@ -12,13 +13,18 @@
  *                --dash-border-primary  = BORDER_PRIMARY     (#2A2A2A)
  *                --dash-border-secondary= BORDER_SECONDARY   (#1F1F1F)
  *
- *              Tab style mirrors `.dashboard-tab` + active state from
+ *              The tab style follows `.dashboard-tab` + active state from
  *              ase-web-wizard/src/steps/PluginSelection.tsx (active border
  *              = the panel's accent colour, here PANEL_CYAN to match the
  *              tree-row selected state already used by the explorer).
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.06.00006 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,7 +59,7 @@ std::string generate_css() {
     using namespace ase::colors;
     namespace t = ase::theme;
 
-    // ── Color tokens — mirror dash/tokens.css aliases ───────────────
+    // COLOR TOKENS, READ FROM ase::colors (the dash/tokens.css aliases name the same values)
     const std::string surface_0     = css_hex(SURFACE_0);          // pure black, dashboard bg
     const std::string surface_1     = css_hex(SURFACE_1);          // elevated card
     const std::string surface_2     = css_hex(SURFACE_2);          // popover, selection
@@ -69,7 +75,7 @@ std::string generate_css() {
     const std::string border_sec    = css_hex(BORDER_SECONDARY);   // dash-border-secondary
     const std::string accent        = css_hex(PANEL_CYAN);         // explorer accent (matches tree row selected)
 
-    // ── Design tokens (cached as CSS strings for readability) ────────
+    // DESIGN TOKENS (CACHED AS CSS STRINGS FOR READABILITY)
     const std::string font_mono     = t::font_mono;
     const std::string fs_xs         = px(t::font_xs);     // 10
     const std::string fs_sm         = px(t::font_sm);     // 11
@@ -95,7 +101,7 @@ std::string generate_css() {
             " border-bottom: 1px solid " + border_sec + "; color: " + text_primary + ";"
             " min-height: " + sp_xl + "; }\n"
 
-        // ── Tree list (file browser) ─────────────────────────────────
+        // TREE LIST (FILE BROWSER)
         "listview { background-color: transparent; color: " + text_primary + ";"
             " font-family: " + font_mono + "; font-size: " + fs_md + "; }\n"
         "listview > row { padding: 0 " + sp_sm + "; min-height: " + sp_lg + "; }\n"
@@ -121,13 +127,13 @@ std::string generate_css() {
         "scrollbar slider { background-color: " + surface_4 + "; }\n"
         "scrollbar slider:hover { background-color: " + surface_5 + "; }\n"
 
-        // ── Cockpit tab-bar wrapper (left-aligned, in body) ──────────
-        // Mirrors .dashboard-tab-bar from sha-web-styles/src/dash/atoms.css
+        // COCKPIT TAB-BAR WRAPPER (LEFT-ALIGNED, IN BODY)
+        // Same look as .dashboard-tab-bar from sha-web-styles/src/dash/atoms.css
         ".ase-cfg-tab-bar { background-color: " + surface_0 + ";"
             " padding: 0 " + sp_md + ";"
             " border-bottom: 1px solid " + border_sec + "; }\n"
 
-        // ── ViewSwitcher tab styling — mirrors .dashboard-tab ────────
+        // VIEWSWITCHER TAB STYLING, THE LOOK OF .dashboard-tab
         // dashboard-tab: padding 8 16, font-size --ase-font-sm (11),
         // text-transform uppercase, color text-muted/text-primary,
         // active border-bottom 1px panel accent. Letter-spacing is
@@ -144,7 +150,7 @@ std::string generate_css() {
         "viewswitcher > button:checked { background: transparent;"
             " border-bottom-color: " + accent + "; color: " + text_light + "; }\n"
 
-        // ── Adwaita preference rows — scoped to preferencespage ──────
+        // ADWAITA PREFERENCE ROWS, SCOPED TO preferencespage
         "preferencespage { background-color: " + surface_0 + "; }\n"
         "preferencespage row.activatable,"
         " preferencespage row.entry,"
@@ -154,7 +160,7 @@ std::string generate_css() {
             " border: 1px solid " + border_sec + "; }\n"
         "preferencespage row.activatable:hover { background-color: " + surface_2_h + "; }\n"
 
-        // ── Modal Open-With dialog body ──────────────────────────────
+        // MODAL OPEN-WITH DIALOG BODY
         ".ase-openwith { background-color: " + surface_0 + "; }\n"
         ".ase-openwith-header { color: " + text_muted + "; font-size: " + fs_sm + ";"
             " padding: " + sp_md + " " + sp_md + ";"
@@ -168,7 +174,7 @@ std::string generate_css() {
         ".ase-openwith-app-name { color: " + text_light + "; font-size: " + fs_md + "; }\n"
         ".ase-openwith-app-exec { color: " + text_muted + "; font-size: " + fs_xs + "; }\n"
 
-        // ── Dashboard-style settings dialog (dense, no inner padding) ──
+        // DASHBOARD-STYLE SETTINGS DIALOG (DENSE, NO INNER PADDING)
         ".ase-cfg-window { background-color: " + surface_0 + "; }\n"
 
         // Section header strip — full width, hairline below in border-secondary

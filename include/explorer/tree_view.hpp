@@ -2,10 +2,11 @@
 
 /**
  * @file        tree_view.hpp
- * @brief       Hierarchical file tree view backed by DirectoryList
- * @description Owns the list view widget, the TreeListModel chain, the
- *              SingleSelection and the ListItemFactory that renders each
- *              row (icon + name + optional submodule badge). The window
+ * @brief       Hierarchical file tree view backed by synchronous directory stores
+ * @description Owns the list view widget, the TreeListModel over the
+ *              synchronous stores of tree_store, the MultiSelection and the
+ *              ListItemFactory whose rows tree_row renders (guide rail, icon,
+ *              name, mapping dot, submodule and VCS badges). The window
  *              attaches click/drag/key controllers to list_view() after
  *              build(), and triggers repopulation via populate() whenever
  *              the root changes or a refresh is requested.
@@ -15,6 +16,11 @@
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.10.00010 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,7 +79,7 @@ public:
      * Toggle the "show only VCS-dirty entries" pruning mode. When on,
      * build_sync_dir_store filters out files whose state is Clean and
      * directories whose rollup is empty. Triggers a re-populate of
-     * the current root, mirroring set_filter() semantics.
+     * the current root, as set_filter() does.
      */
     void set_vcs_filter_active(bool active);
     bool vcs_filter_active() const noexcept { return m_vcs_filter_active; }
@@ -122,8 +128,8 @@ public:
     /**
      * Install a listener fired whenever the row selection changes. The
      * callback receives the absolute path of the newly-selected row, or an
-     * empty string if the selection was cleared. Used by the window to keep
-     * the breadcrumb bar in sync with the currently-selected item.
+     * empty string if the selection was cleared. Used by the window to show
+     * the path of the currently-selected item in the breadcrumb bar.
      */
     template <typename Callback>
     void on_selection_changed(Callback&& callback) {

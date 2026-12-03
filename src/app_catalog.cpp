@@ -4,10 +4,17 @@
  * @description Pure Gio bridging code: GAppInfo lists are converted into
  *              ASE-native AppEntry vectors so the rest of the client never
  *              touches GObject lifetime concerns. All g_object_unref happens
- *              here.
+ *              here. launch() starts the program a desktop id names, and when
+ *              the explorer runs from a source tree it starts the build of
+ *              that program from the same tree (source_tree::local_build).
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101133 - open a file with
+ * @created     2026-04-14
+ * @modified    2026-12-03
+ * @version     00.00.07.00007 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -15,19 +22,14 @@
  */
 
 #include <explorer/app_catalog.hpp>
+#include <explorer/source_tree.hpp>
 
 #include <ase/containers/vector.hpp>
-#include <ase/fileio/directory.hpp>
-#include <ase/fileio/path.hpp>
-#include <ase/fileio/text_reader.hpp>
 #include <ase/log/log.hpp>
-#include <ase/utils/fs.hpp>
 
 #include <gio/gdesktopappinfo.h>
 #include <gio/gio.h>
 #include <glib.h>
-
-#include <unistd.h>  // readlink fuer /proc/self/exe
 
 #include <algorithm>
 #include <string>
@@ -37,71 +39,6 @@ namespace ase::explorer::app_catalog {
 namespace {
 
 constexpr const char* kLogSystem = "ExplorerAppCatalog";
-
-/// Resolve the executable this process runs from, or an empty string.
-///
-/// /proc/self/exe is the EIGENE Adresse, nicht argv[0]: letzteres traegt, was der Aufrufer
-/// hineinschrieb, und bei einem Start ueber eine .desktop ist das der bloße Name.
-std::string own_executable() {
-    char buf[ase::fileio::DIR_PATH_MAX] = {};
-    const ssize_t n = ::readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (n <= 0) return {};
-    buf[n] = '\0';
-    return std::string(buf);
-}
-
-/// Find `binary` in a sibling source-tree build, or return an empty string.
-///
-/// WARUM DAS UEBERHAUPT GEBRAUCHT WIRD: eine .desktop nennt ihr Programm ohne Pfad
-/// („Exec=ase-viewer %F"), also entscheidet PATH — und dort gewinnt das Systempraefix. Wer
-/// den Explorer aus dem Quellbaum startet und daneben den Betrachter gebaut hat, bekommt
-/// trotzdem den INSTALLIERTEN, und der kann beliebig alt sein. Gemessen hat genau das einen
-/// Doppelklick monatelang ins Leere laufen lassen, waehrend der frische Bau daneben lag.
-///
-/// DER NAME WIRD GESUCHT, NICHT GEBILDET. Aus `ase-viewer` auf `ase-client-viewer` zu
-/// schliessen waere eine erfundene Abbildung; stattdessen werden die Geschwister unter
-/// clients/ aufgezaehlt und in jedem build/bin nach dem Binaer gefragt.
-///
-/// Die Wurzel kommt aus der EIGENEN Adresse: liegt sie unter <root>/clients/<x>/build/bin,
-/// ist <root> vier Ebenen darueber. Laeuft dieser Prozess nicht aus einem Quellbaum — etwa
-/// als installiertes Paket —, trifft die Bedingung nicht und es bleibt bei der .desktop.
-/// `self` ist ein PARAMETER, damit diese Entscheidung pruefbar ist.
-///
-/// Mit festem /proc/self/exe liesse sich die Regel nur im laufenden Explorer beobachten, also
-/// erst nach einem Bau und nur von Hand. So fuehrt eine Sonde beide Faelle vor: den Pfad
-/// eines Quellbaums, der den Geschwisterbau finden MUSS, und den eines installierten
-/// Programms, der NICHTS finden darf. Eine Zusicherung, die nur im Betrieb sichtbar ist, ist
-/// keine.
-std::string sibling_build(const std::string& binary, const std::string& self_path) {
-    if (binary.empty()) return {};
-    const std::string self = self_path.empty() ? own_executable() : self_path;
-    if (self.empty()) return {};
-
-    const std::string bin_dir   = fileio::parent_of(self);             // …/build/bin
-    const std::string build_dir = fileio::parent_of(bin_dir);          // …/build
-    const std::string client    = fileio::parent_of(build_dir);        // …/clients/<x>
-    const std::string clients   = fileio::parent_of(client);           // …/clients
-    if (bin_dir.empty() || build_dir.empty() || client.empty() || clients.empty()) return {};
-
-    // Die Form muss stimmen, sonst ist dies kein Quellbaum-Start.
-    if (ase::utils::fs::filename_of(bin_dir) != "bin") return {};
-    if (ase::utils::fs::filename_of(build_dir) != "build") return {};
-    if (ase::utils::fs::filename_of(clients) != "clients") return {};
-
-    ase::fileio::DirEntry entries[64];
-    const uint32_t count = ase::fileio::list_dir(
-        clients.c_str(), static_cast<uint32_t>(clients.size()), entries, 64u);
-
-    for (uint32_t i = 0; i < count; ++i) {
-        if (!entries[i].is_dir) continue;
-        std::string cand = fileio::path_join(clients, entries[i].name);
-        cand = fileio::path_join(cand, "build");
-        cand = fileio::path_join(cand, "bin");
-        cand = fileio::path_join(cand, binary);
-        if (fileio::file_exists(cand)) return cand;
-    }
-    return {};
-}
 
 AppEntry to_entry(GAppInfo* info) {
     AppEntry e;
@@ -176,16 +113,15 @@ AppEntry find_by_id(const std::string& desktop_id) {
 
 /// Start the application named by `desktop_id` on `file_path`.
 ///
-/// WAS EIN TRUE VON HIER BELEGT UND WAS NICHT: g_app_info_launch kehrt mit TRUE zurueck,
-/// sobald der Prozess ANGELEGT ist. Alles danach liegt ausserhalb seiner Zusage — ein Kind,
-/// das am dynamischen Linker stirbt, ist an dieser Schnittstelle von einem laufenden
-/// Programm nicht zu unterscheiden. Diese Grenze ist gemessen und nicht vermutet: ein
-/// ase-viewer, dessen libcgraph-Soname von 8 auf 10 gesprungen war, startete monatelang
-/// nicht, und der Startweg meldete jedes Mal Erfolg.
+/// WHAT A TRUE FROM HERE PROVES AND WHAT IT DOES NOT: g_app_info_launch returns TRUE as
+/// soon as the process is CREATED. Everything after lies outside its promise - a child that
+/// dies in the dynamic linker cannot be told apart from a running program at this
+/// interface. This limit is measured, not assumed: an ase-viewer whose libcgraph soname
+/// had jumped from 8 to 10 did not start, and the launch path reported success every time.
 ///
-/// WER DEN RUECKGABEWERT VERWIRFT, MACHT DARAUS DAS, WAS ER NIE BEHAUPTET HAT. Deshalb
-/// meldet diese Einheit beide Fehlerfaelle selbst, statt sie dem Aufrufer zu ueberlassen:
-/// die Stelle hier kennt den GError, der Aufrufer nur ein bool.
+/// WHO DISCARDS THE RETURN VALUE TURNS IT INTO WHAT IT NEVER CLAIMED. This unit therefore
+/// reports both failure cases itself instead of leaving them to the caller: this place
+/// knows the GError, the caller only a bool.
 bool launch(const std::string& desktop_id, const std::string& file_path) {
     if (desktop_id.empty() || file_path.empty()) {
         ase::log::error(ase::log::ERR::CAT::INPUT_REJECTED, kLogSystem,
@@ -194,9 +130,9 @@ bool launch(const std::string& desktop_id, const std::string& file_path) {
     }
     GDesktopAppInfo* d = g_desktop_app_info_new(desktop_id.c_str());
     if (!d) {
-        // UNKNOWN_ID: die Kennung steht in keiner Registry. Das trifft eine Verknuepfung auf
-        // eine .desktop, die deinstalliert oder umbenannt wurde — der Speicher haelt sie
-        // weiter, und ohne diese Zeile endete der Doppelklick lautlos.
+        // UNKNOWN_ID: the id stands in no registry. That hits a mapping onto a .desktop
+        // entry that was uninstalled or renamed - the store still holds it, and without
+        // this line the double click ended without a sound.
         ase::log::error(ase::log::ERR::CAT::UNKNOWN_ID, kLogSystem,
                         "app_launch_desktop_lookup", desktop_id.c_str());
         return false;
@@ -205,40 +141,39 @@ bool launch(const std::string& desktop_id, const std::string& file_path) {
     GFile* file = g_file_new_for_path(file_path.c_str());
     GList* files = g_list_append(nullptr, file);
 
-    // EIN QUELLBAUM STARTET SEINE GESCHWISTER, NICHT DAS SYSTEMPRAEFIX.
+    // A SOURCE TREE STARTS ITS OWN BUILDS, NOT THE SYSTEM PREFIX.
     //
-    // Laeuft dieser Explorer selbst aus einem build/bin und liegt das Programm der .desktop
-    // daneben gebaut, gewinnt der frische Bau. Ohne diesen Zug entscheidet PATH, und dort
-    // steht das installierte Paket vorn: wer gerade beide Werkzeuge gebaut hat, bekaeme
-    // dennoch den alten Stand und sieht dem Doppelklick nicht an, welchen er startete.
-    // Gemessen hat genau das einen Doppelklick monatelang ins Leere laufen lassen, waehrend
-    // der frische Bau daneben lag.
+    // When this explorer itself runs from a build/bin and the program of the .desktop
+    // entry is built in the same tree, the fresh build wins. Without this step PATH
+    // decides, and there the installed package stands first: who has just built both
+    // tools would still get the old state and could not tell from the double click which
+    // one it started.
     //
-    // DIE .desktop BLEIBT DIE SSOT DER ZUORDNUNG — sie sagt, WELCHES Programm die Endung
-    // oeffnet. Hier wird allein entschieden, WELCHES EXEMPLAR davon laeuft. Gebaut wird der
-    // Start deshalb als GAppInfo aus der lokalen Befehlszeile und nicht als eigener Prozess:
-    // dieselbe Schnittstelle, dieselbe Uebergabe der Dateien, nur ein anderes Programm.
+    // THE .desktop ENTRY STAYS THE SSOT OF THE MAPPING - it says WHICH program opens the
+    // extension. Decided here is only WHICH BUILD of it runs. The start is therefore made
+    // as a GAppInfo from the local command line and not as a process of its own: the same
+    // interface, the same hand-over of the files, only another program.
     GAppInfo* local_app = nullptr;
     if (const char* exe = g_desktop_app_info_get_string(d, "Exec")) {
         gchar** parts = g_strsplit(exe, " ", 2);
         const std::string wanted = (parts != nullptr && parts[0] != nullptr)
             ? std::string(parts[0]) : std::string();
         g_strfreev(parts);
-        const std::string local = sibling_build(wanted, std::string());
+        const std::string local = source_tree::local_build(wanted, std::string());
         if (!local.empty()) {
             GError* mk_err = nullptr;
             local_app = g_app_info_create_from_commandline(
                 local.c_str(), nullptr, G_APP_INFO_CREATE_NONE, &mk_err);
             if (local_app == nullptr) {
-                // Der Geschwisterbau liegt da und ist nicht benutzbar: ein Befund, kein
-                // Grund zum Schweigen. Danach gilt wieder die .desktop.
+                // The local build lies there and cannot be used: a finding, no reason for
+                // silence. After it the .desktop entry holds again.
                 ase::log::warn(ase::log::WRN::CAT::HOST_OP_FAILED, kLogSystem,
-                               "app_launch_sibling",
+                               "app_launch_local_build",
                                mk_err != nullptr && mk_err->message != nullptr
                                    ? mk_err->message : local.c_str());
             } else {
                 ase::log::debug(std::string("[") + kLogSystem
-                                + "] sibling build wins over PATH: " + local);
+                                + "] source tree build wins over PATH: " + local);
             }
             if (mk_err != nullptr) g_error_free(mk_err);
         }
@@ -250,8 +185,8 @@ bool launch(const std::string& desktop_id, const std::string& file_path) {
     if (local_app != nullptr) g_object_unref(local_app);
 
     if (ok != TRUE) {
-        // HOST_OP_FAILED: die Operation lief und ist gescheitert. Der GError traegt den Text
-        // des Betriebssystems und wird GELESEN, bevor er freigegeben wird.
+        // HOST_OP_FAILED: the operation ran and failed. The GError carries the text of the
+        // operating system and is READ before it is freed.
         ase::log::error(ase::log::ERR::CAT::HOST_OP_FAILED, kLogSystem,
                         "app_launch", err && err->message ? err->message : "no error text");
     }

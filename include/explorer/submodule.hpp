@@ -5,13 +5,18 @@
  *              paths, and parses the repository root VERSION file (the SSOT
  *              per WORK_ASE_VERSION_CATALOG.md) to resolve layer/status/version
  *              per submodule. The tree view uses this metadata to render
- *              status badges. Submodule-local VERSION files are 1:1 mirrors
- *              written by `ase version sync` and are NOT read directly —
- *              reading the root ensures the explorer shows the authoritative
- *              state even when a mirror is stale.
+ *              status badges. Submodule-local VERSION files are written from
+ *              the root by `ase version sync` and are NOT read: the explorer
+ *              reads the root alone, so it shows the authoritative state even
+ *              when a submodule file lags behind.
  *
  * @module      ase-client-explorer
  * @layer       5
+ * @category    render/ui
+ * @usecase     usecase:101129 - choose a folder
+ * @created     2026-04-13
+ * @modified    2026-12-03
+ * @version     00.00.05.00005 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

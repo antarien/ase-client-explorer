@@ -10,8 +10,8 @@ ASE CLIENT BUILD CONFIGURATION
 @module      ase-client-explorer
 @layer       5 (Clients)
 @created     2026-04-12
-@modified    2026-09-08
-@version     00.00.26.00026 [init]
+@modified    2026-12-03
+@version     00.00.26.00027 [init]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -251,7 +251,15 @@ add_executable(ase-explorer
     src/app_catalog.cpp
     src/extension_scan.cpp
     src/tree_view.cpp
+    src/tree_select.cpp
+    src/tree_store.cpp
+    src/tree_guide.cpp
+    src/tree_row.cpp
+    src/build_state.cpp
+    src/source_tree.cpp
     src/window.cpp
+    src/window_header.cpp
+    src/window_actions.cpp
     src/git_status.cpp
     src/git_scan_pool.cpp
 
@@ -275,6 +283,11 @@ add_executable(ase-explorer
     include/explorer/app_catalog.hpp
     include/explorer/extension_scan.hpp
     include/explorer/tree_view.hpp
+    include/explorer/tree_store.hpp
+    include/explorer/tree_guide.hpp
+    include/explorer/tree_row.hpp
+    include/explorer/build_state.hpp
+    include/explorer/source_tree.hpp
     include/explorer/window.hpp
     include/explorer/git_status.hpp
     include/explorer/git_scan_pool.hpp
