@@ -30,7 +30,7 @@
  * @usecase     usecase:101133 - open a file with
  * @created     2026-12-03
  * @modified    2026-12-03
- * @version     00.00.01.00001 [seed]
+ * @version     00.00.01.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +41,7 @@
 
 #include <ase/fileio/directory.hpp>
 #include <ase/fileio/path.hpp>
+#include <ase/fileio/text_reader.hpp>
 #include <ase/utils/fs.hpp>
 
 #include <unistd.h>  // readlink for /proc/self/exe
